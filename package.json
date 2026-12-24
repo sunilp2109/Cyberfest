@@ -2,6 +2,15 @@
   "name": "cyberfest-admin",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node server.cjs", "test": "node --test" }
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "start": "node server.cjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.15"
+  }
 }

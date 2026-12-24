@@ -8,6 +8,7 @@ const qrLevel = require('./vendor/QRCode/QRErrorCorrectLevel');
 
 const root = __dirname;
 const roleLabels = { admin: 'Overall coordinator', desk: 'Registration desk', gate: 'Gate staff', event: 'Subevent coordinator' };
+const dummyHash = hashPassword(token());
 const qrPattern = /^CF-[a-f0-9]{32}$/;
 const routes = {
   '/': ['public/index.html', 'text/html'], '/app.js': ['public/app.js', 'text/javascript'],
@@ -59,8 +60,9 @@ function qrSvg(code) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="410" height="410" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${size}v${size}H0z"/><path d="${path}"/></svg>`;
 }
 
-function createPortal({ dbPath = resolve(root, 'data/cyberfest.sqlite'), demo = true, adminPassword = '', secureCookie = false } = {}) {
-  const { db, one, all, run, transaction, approve } = openStore(dbPath, demo);
+function createPortalHandler({ dbPath = resolve(root, 'data/cyberfest.sqlite'), demo = true, adminPassword = '', secureCookie = false,
+  singleFile = false, failedLogins = new Map(), serveStatic = true } = {}) {
+  const { db, one, all, run, transaction, approve } = openStore(dbPath, demo, { singleFile });
   if (!demo) {
     if (one("SELECT 1 FROM metadata WHERE key = 'demo_seeded'")) throw new Error('Use a fresh database when disabling demo mode.');
     if (!one("SELECT 1 FROM staff WHERE role = 'admin'")) {
@@ -73,8 +75,6 @@ function createPortal({ dbPath = resolve(root, 'data/cyberfest.sqlite'), demo = 
     const entry = one("SELECT value FROM metadata WHERE key = 'festival_schedule'");
     return registrationWindow(entry ? JSON.parse(entry.value) : null);
   }
-  const dummyHash = hashPassword(token());
-  const failedLogins = new Map();
   const sessionDuration = 12 * 60 * 60;
   const setCookie = (res, value, age) => res.setHeader('Set-Cookie', `cyberfest_session=${value}; Max-Age=${age}; Path=/; HttpOnly; SameSite=Strict${secureCookie ? '; Secure' : ''}`);
 
@@ -156,7 +156,7 @@ function createPortal({ dbPath = resolve(root, 'data/cyberfest.sqlite'), demo = 
     const url = new URL(req.url, 'http://localhost');
     const path = url.pathname;
     const method = req.method;
-    if (method === 'GET' && Object.hasOwn(routes, path)) {
+    if (serveStatic && method === 'GET' && Object.hasOwn(routes, path)) {
       const [file, type] = routes[path];
       return send(res, 200, readFileSync(join(root, file), 'utf8'), type);
     }
@@ -325,13 +325,20 @@ function createPortal({ dbPath = resolve(root, 'data/cyberfest.sqlite'), demo = 
     throw new RequestError(404, 'Page not found.');
   }
 
-  const server = http.createServer((req, res) => {
-    handle(req, res).catch(error => {
+  async function respond(req, res) {
+    try { await handle(req, res); }
+    catch (error) {
       if (!(error instanceof RequestError)) console.error(error);
       if (!res.headersSent) send(res, error.status || 500, { error: error.status ? error.message : 'Something went wrong. Please try again.' });
-    });
-  });
-  server.on('close', () => db.close());
+    }
+  }
+  return { respond, close: () => db.close() };
+}
+
+function createPortal(options) {
+  const { respond, close } = createPortalHandler(options);
+  const server = http.createServer(respond);
+  server.on('close', close);
   return server;
 }
 
@@ -346,4 +353,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createPortal, qrSvg };
+module.exports = { createPortal, createPortalHandler, qrSvg };

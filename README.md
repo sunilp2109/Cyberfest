@@ -1,6 +1,6 @@
 # Cyberfest Admin
 
-Run `npm start` with Node.js 22.13 or later, then open [the portal](http://127.0.0.1:3000). There is no install step. The first launch seeds a SQLite database at `data/cyberfest.sqlite`. Changes persist across restarts.
+Run `npm start` with Node.js 22.13 or later, then open [the portal](http://127.0.0.1:3000). The first launch seeds a SQLite database at `data/cyberfest.sqlite`. Changes persist across restarts.
 
 The sign-in screen offers sample logins. The shared sample password is `Cyberfest2026!`.
 
@@ -10,6 +10,16 @@ The sign-in screen offers sample logins. The shared sample password is `Cyberfes
 | `desk` | View registrations, confirm payments, and preview participant emails. |
 | `gate` | Scan gate entry and record ID-card handover. |
 | `ananya`, `karthik` | Record attendance for assigned subevents. |
+
+## Deploy a Netlify preview
+
+1. In Netlify, select **Add new project → Import an existing project → GitHub** and choose `sunilp2109/Cyberfest`.
+2. Select `main` as the branch and deploy. `netlify.toml` configures `npm run build`, the `dist` publish directory, and the `/api/*` function. No environment variables are required for the sample preview.
+3. Open the Netlify URL and select a sample staff role on the sign-in screen.
+
+Netlify Blobs keeps a shared sample database for each deployment so different devices can test the payment and attendance handoff. A new deployment starts with fresh sample data. Use sample information and passwords on the hosted preview. The email outbox previews messages locally in the app.
+
+To test the Netlify build locally, run `npm ci` and `npx netlify-cli build --offline`. To serve that build with the API locally, run `npx netlify-cli dev --offline`. The generated `dist` directory contains the frontend assets. Deploy from the repository or through Netlify CLI so the API function is included.
 
 ## Try the full workflow
 
