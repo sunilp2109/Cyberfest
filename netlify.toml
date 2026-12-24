@@ -1,0 +1,5 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = "mkdir -p dist && cp -R public/. dist/ && cp vendor/jsQR.js vendor/LICENSE-jsQR.txt dist/"
+  publish = "dist"
